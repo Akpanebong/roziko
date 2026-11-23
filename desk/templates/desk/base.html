@@ -21,6 +21,7 @@
       {% if user.is_authenticated %}
       <div class="top-actions">
         <span class="today">{{ today|date:"l j F Y" }}</span>
+        {% if 'manage_users' in P or 'create_users' in P or 'settings' in P or 'view_audit' in P %}
         <details class="settings-menu">
           <summary class="settings-trigger" aria-label="Open settings menu" title="Settings">&#9881;</summary>
           <div class="settings-dropdown">
@@ -30,6 +31,7 @@
             {% if 'view_audit' in P %}<a href="{% url 'audit_log' %}">Activity log</a>{% endif %}
           </div>
         </details>
+        {% endif %}
         <details class="user-menu">
           <summary class="user-trigger" aria-label="Open user menu">
             <span class="user-avatar" aria-hidden="true">
