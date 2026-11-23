@@ -26,6 +26,7 @@ _load_env_file(BASE_DIR / ".env")
 
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
+
 if not SECRET_KEY:
     if DEBUG:
         SECRET_KEY = "dev-only-insecure-key-change-me"
@@ -80,27 +81,90 @@ WSGI_APPLICATION = "roziko.wsgi.application"
 #     "NAME": os.environ.get("DJANGO_DB_PATH", str(BASE_DIR / "db.sqlite3")),
 # }}
 
+# # Database configuration
+# db_path = Path(
+#     os.environ.get(
+#         "DJANGO_DB_PATH",
+#         str(BASE_DIR / "db.sqlite3")
+#     )
+# ).expanduser()
+#
+# # Resolve relative database paths against BASE_DIR
+# if not db_path.is_absolute():
+#     db_path = BASE_DIR / db_path
+#
+# DATABASES = {
+#     "default": {
+#         "ENGINE": "django.db.backends.sqlite3",
+#         "NAME": str(db_path),
+#         "OPTIONS": {
+#             "timeout": 20,
+#         },
+#     }
+# }
+
+
+
 # Database configuration
-db_path = Path(
-    os.environ.get(
-        "DJANGO_DB_PATH",
-        str(BASE_DIR / "db.sqlite3")
-    )
-).expanduser()
+DB_ENGINE = os.environ.get("DJANGO_DB_ENGINE", "sqlite").strip().lower()
 
-# Resolve relative database paths against BASE_DIR
-if not db_path.is_absolute():
-    db_path = BASE_DIR / db_path
+if DB_ENGINE in ("postgres", "postgresql"):
+    db_name = os.environ.get("DB_NAME", "").strip()
+    db_user = os.environ.get("DB_USER", "").strip()
+    db_password = os.environ.get("DB_PASSWORD", "")
+    db_host = os.environ.get("DB_HOST", "localhost").strip()
+    db_port = os.environ.get("DB_PORT", "5432").strip()
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": str(db_path),
-        "OPTIONS": {
-            "timeout": 20,
-        },
+    if not db_name or not db_user or not db_password:
+        raise ImproperlyConfigured(
+            "PostgreSQL requires DB_NAME, DB_USER and DB_PASSWORD."
+        )
+
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": db_name,
+            "USER": db_user,
+            "PASSWORD": db_password,
+            "HOST": db_host,
+            "PORT": db_port,
+            "CONN_MAX_AGE": 60,
+            "OPTIONS": {
+                "connect_timeout": 10,
+                "sslmode": os.environ.get(
+                    "DB_SSLMODE", "prefer"
+                ),
+            },
+        }
     }
-}
+
+elif DB_ENGINE == "sqlite":
+    db_path = Path(
+        os.environ.get(
+            "DJANGO_DB_PATH",
+            str(BASE_DIR / "db.sqlite3")
+        )
+    ).expanduser()
+
+    if not db_path.is_absolute():
+        db_path = BASE_DIR / db_path
+
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": str(db_path),
+            "OPTIONS": {
+                "timeout": 20,
+            },
+        }
+    }
+
+else:
+    raise ImproperlyConfigured(
+        f"Unsupported database engine: {DB_ENGINE}"
+    )
+
+
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

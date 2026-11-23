@@ -5,6 +5,7 @@
   --sev-bg:#7f1d1d; --sev-fg:#ffffff; --def-bg:#fde2df; --def-fg:#8f1d1d; --tod-bg:#ffd9a8; --tod-fg:#5c3300;
   --soon-bg:#fff0b3; --soon-fg:#5a4700; --ok-bg:#d8f0df; --ok-fg:#1d5c33; --chk-bg:#e4def3; --chk-fg:#3b2a6b; --nd-bg:#eaeef2; --nd-fg:#566373;
   --ch1:#1f4e79; --ch2:#2a9d8f; --ch3:#d98a1f; --ch4:#b5483a; --banner:#a23b2a; --good:#1d6b3f;
+  --nav-blue:#2d3e50; --nav-sky:#aaddee; --nav-orange:#f39c11;
   --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
@@ -158,6 +159,9 @@ a.btn:not(.alt){color:var(--acc-ink)} a.btn.alt{color:var(--ink)}
 nav a{background:none;border:0;border-bottom:3px solid transparent;padding:9px 12px;color:var(--mut);font-weight:500;white-space:nowrap;display:flex;gap:7px;align-items:center;text-decoration:none}
 nav a:hover{color:var(--ink)}
 nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--acc)}
+nav[aria-label="Sections"] a:nth-child(3n+1)[aria-current="page"]{background:var(--nav-blue);color:#fff;border-bottom-color:var(--nav-blue);border-radius:5px 5px 0 0}
+nav[aria-label="Sections"] a:nth-child(3n+2)[aria-current="page"]{background:var(--nav-sky);color:#16202c;border-bottom-color:var(--nav-sky);border-radius:5px 5px 0 0}
+nav[aria-label="Sections"] a:nth-child(3n)[aria-current="page"]{background:var(--nav-orange);color:#16202c;border-bottom-color:var(--nav-orange);border-radius:5px 5px 0 0}
 .top-actions{display:flex;gap:10px 14px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-left:auto}
 .settings-menu{position:relative}
 .settings-trigger{list-style:none;cursor:pointer;color:var(--ink);font-size:22px;line-height:1;padding:3px 5px;border-radius:5px}

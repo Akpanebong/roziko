@@ -19,6 +19,7 @@ class Role(models.TextChoices):
     OFFICER = permissions.OFFICER, "Loans Officer"
     MANAGER = permissions.MANAGER, "Branch Manager"
     ADVISOR = permissions.ADVISOR, "Advisory Board"
+    SYSTEM_ADMIN = permissions.SYSTEM_ADMIN, "System Administrator"
 
 
 class LoanStatus(models.TextChoices):
@@ -45,12 +46,12 @@ class Officer(models.Model):
 
 class RozikoUserManager(UserManager):
     def create_superuser(self, username, email=None, password=None, **extra_fields):
-        extra_fields.setdefault("role", Role.MANAGER)
+        extra_fields.setdefault("role", Role.SYSTEM_ADMIN)
         return super().create_superuser(username, email, password, **extra_fields)
 
 
 class User(AbstractUser):
-    role = models.CharField(max_length=10, choices=Role.choices, default=Role.OFFICER)
+    role = models.CharField(max_length=12, choices=Role.choices, default=Role.OFFICER)
     branch = models.CharField(
         max_length=1, choices=Branch.choices, blank=True,
         help_text="Leave blank to give access to both branches.",

@@ -8,12 +8,14 @@ CASHIER = "cashier"
 OFFICER = "officer"
 MANAGER = "manager"
 ADVISOR = "advisor"
+SYSTEM_ADMIN = "system_admin"
 
 ROLE_CHOICES = [
     (CASHIER, "Cashier"),
     (OFFICER, "Loans Officer"),
     (MANAGER, "Branch Manager"),
     (ADVISOR, "Advisory Board"),
+    (SYSTEM_ADMIN, "System Administrator"),
 ]
 
 # Every permission key used in the app, with a human label (shown on the Users page).
@@ -52,21 +54,26 @@ ROLE_PERMS = {
         "review_recommendations", "export",
     },
     # Branch Managers oversee branch operations and settings. User and audit
-    # administration belongs to the Advisory Board in the supplied matrix.
+    # administration belongs only to the System Administrator.
     MANAGER: _VIEW | {
         "add_loan", "add_payment", "delete_loan", "delete_payment", "log_followup",
         "edit_loan", "view_recommendations", "add_recommendation",
         "review_recommendations", "export", "settings",
     },
-    # Advisory Board is the overall role: it receives every application
-    # permission, including user administration and the activity log.
-    ADVISOR: set(PERMISSION_LABELS),
+    # Advisory Board is limited to viewing data, follow-ups, recommendations,
+    # and exports. It cannot alter loan/payment records or administer users.
+    ADVISOR: _VIEW | {
+        "log_followup", "view_recommendations", "add_recommendation",
+        "review_recommendations", "export",
+    },
+    # System Administrator has the complete application permission set.
+    SYSTEM_ADMIN: set(PERMISSION_LABELS),
 }
 
 # Which roles a user may assign when creating someone. Only the overall role can
 # access user creation, and it may assign any application role.
 CREATABLE_ROLES = {
-    ADVISOR: [CASHIER, OFFICER, MANAGER, ADVISOR],
+    SYSTEM_ADMIN: [CASHIER, OFFICER, MANAGER, ADVISOR, SYSTEM_ADMIN],
 }
 
 

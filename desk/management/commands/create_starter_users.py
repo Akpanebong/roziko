@@ -3,7 +3,7 @@ Create one starter account per role with a random password (printed once).
 
     python manage.py create_starter_users
 
-The Advisory Board user should then sign in, add real users from the Users page
+The System Administrator user should then sign in, add real users from the Users page
 and delete or deactivate these starter accounts.
 """
 import secrets
@@ -13,6 +13,7 @@ from django.core.management.base import BaseCommand
 from desk.models import Role, User
 
 STARTERS = [
+    ("admin", Role.SYSTEM_ADMIN, "System", "Administrator"),
     ("manager", Role.MANAGER, "Branch", "Manager"),
     ("cashier", Role.CASHIER, "Starter", "Cashier"),
     ("officer", Role.OFFICER, "Starter", "Loans Officer"),
@@ -21,7 +22,7 @@ STARTERS = [
 
 
 class Command(BaseCommand):
-    help = "Create starter accounts for each of the four roles (random passwords, shown once)."
+    help = "Create starter accounts for each of the five roles (random passwords, shown once)."
 
     def handle(self, *args, **opts):
         made = []

@@ -20,6 +20,7 @@ class RoleAccessTests(TestCase):
         cls.officer_user = make_user("off", Role.OFFICER)
         cls.manager = make_user("mgr", Role.MANAGER)
         cls.advisor = make_user("adv", Role.ADVISOR)
+        cls.admin = make_user("admin", Role.SYSTEM_ADMIN)
         cls.officer = Officer.objects.create(name="Oscar", branch="G")
         today = timezone.localdate()
         cls.loan = Loan.objects.create(
@@ -39,20 +40,22 @@ class RoleAccessTests(TestCase):
             self.assertIn("/login/", r["Location"])
 
     def test_everyone_can_view(self):
-        for u in (self.cashier, self.officer_user, self.manager, self.advisor):
+        for u in (self.cashier, self.officer_user, self.manager, self.advisor, self.admin):
             for name in ("dashboard", "loan_list", "reminders"):
                 self.assertEqual(self.status(u, name), 200, (u.username, name))
             self.assertEqual(self.status(u, "loan_detail", [self.loan.pk]), 200)
 
-    def test_add_loan_cashier_manager_and_advisor(self):
+    def test_add_loan_cashier_manager_and_admin(self):
         self.assertEqual(self.status(self.cashier, "loan_add"), 200)
         self.assertEqual(self.status(self.manager, "loan_add"), 200)
-        self.assertEqual(self.status(self.advisor, "loan_add"), 200)
+        self.assertEqual(self.status(self.advisor, "loan_add"), 403)
+        self.assertEqual(self.status(self.admin, "loan_add"), 200)
         self.assertEqual(self.status(self.officer_user, "loan_add"), 403)
 
     def test_delete_loan(self):
         self.assertEqual(self.status(self.officer_user, "loan_delete", [self.loan.pk]), 403)
-        self.assertEqual(self.status(self.advisor, "loan_delete", [self.loan.pk]), 200)
+        self.assertEqual(self.status(self.advisor, "loan_delete", [self.loan.pk]), 403)
+        self.assertEqual(self.status(self.admin, "loan_delete", [self.loan.pk]), 200)
         self.client.force_login(self.cashier)
         r = self.client.post(reverse("loan_delete", args=[self.loan.pk]))
         self.assertEqual(r.status_code, 302)
@@ -60,15 +63,16 @@ class RoleAccessTests(TestCase):
 
     def test_edit_loan_officer_denied(self):
         self.assertEqual(self.status(self.officer_user, "loan_edit", [self.loan.pk]), 403)
-        for u in (self.cashier, self.manager, self.advisor):
+        for u in (self.cashier, self.manager, self.admin):
             self.assertEqual(self.status(u, "loan_edit", [self.loan.pk]), 200)
+        self.assertEqual(self.status(self.advisor, "loan_edit", [self.loan.pk]), 403)
 
     def test_everyone_can_export(self):
-        for u in (self.cashier, self.officer_user, self.manager, self.advisor):
+        for u in (self.cashier, self.officer_user, self.manager, self.advisor, self.admin):
             self.assertEqual(self.status(u, "export_loans"), 200)
 
     def test_everyone_can_recommend_and_review(self):
-        for u in (self.cashier, self.officer_user, self.manager, self.advisor):
+        for u in (self.cashier, self.officer_user, self.manager, self.advisor, self.admin):
             self.assertEqual(self.status(u, "recommendation_list"), 200)
 
     def test_everyone_can_follow_up(self):
@@ -79,13 +83,16 @@ class RoleAccessTests(TestCase):
     def test_branch_manager_cannot_manage_users(self):
         self.assertEqual(self.status(self.manager, "user_list"), 403)
         self.assertEqual(self.status(self.manager, "user_add"), 403)
-        self.assertEqual(self.status(self.advisor, "user_list"), 200)
+        self.assertEqual(self.status(self.advisor, "user_list"), 403)
+        self.assertEqual(self.status(self.admin, "user_list"), 200)
 
-    def test_advisor_can_change_settings_and_view_audit(self):
+    def test_manager_can_change_settings_and_only_admin_can_view_audit(self):
         self.assertEqual(self.status(self.manager, "site_settings"), 200)
-        self.assertEqual(self.status(self.advisor, "site_settings"), 200)
+        self.assertEqual(self.status(self.advisor, "site_settings"), 403)
+        self.assertEqual(self.status(self.admin, "site_settings"), 200)
         self.assertEqual(self.status(self.manager, "audit_log"), 403)
-        self.assertEqual(self.status(self.advisor, "audit_log"), 200)
+        self.assertEqual(self.status(self.advisor, "audit_log"), 403)
+        self.assertEqual(self.status(self.admin, "audit_log"), 200)
 
     def test_officer_cannot_edit_loan(self):
         for u in (self.officer_user,):
@@ -105,19 +112,23 @@ class RoleAccessTests(TestCase):
         self.assertEqual(self.client.post(reverse("payment_delete", args=[p.pk])).status_code, 302)
         self.assertEqual(Payment.objects.count(), 0)
 
-    def test_advisor_can_record_payment(self):
+    def test_advisor_cannot_record_payment_but_admin_can(self):
         self.assertEqual(self.status(self.advisor, "payment_add", [self.loan.pk], "post",
+                                     {"amount": 5, "paid_on": "2026-11-18"}), 403)
+        self.assertEqual(self.status(self.admin, "payment_add", [self.loan.pk], "post",
                                      {"amount": 5, "paid_on": "2026-11-18"}), 302)
 
     def test_user_management(self):
-        self.assertEqual(self.status(self.advisor, "user_list"), 200)
+        self.assertEqual(self.status(self.advisor, "user_list"), 403)
+        self.assertEqual(self.status(self.admin, "user_list"), 200)
         for u in (self.cashier, self.officer_user, self.manager):
             self.assertEqual(self.status(u, "user_list"), 403)
-        self.assertEqual(self.status(self.advisor, "user_add"), 200)
+        self.assertEqual(self.status(self.advisor, "user_add"), 403)
+        self.assertEqual(self.status(self.admin, "user_add"), 200)
         for u in (self.cashier, self.officer_user, self.manager):
             self.assertEqual(self.status(u, "user_add"), 403)
         self.assertEqual(self.status(self.cashier, "site_settings"), 403)
-        self.assertEqual(self.status(self.advisor, "audit_log"), 200)
+        self.assertEqual(self.status(self.advisor, "audit_log"), 403)
 
     def _new_user(self, creator, role, name="newbie"):
         self.client.force_login(creator)
@@ -125,20 +136,20 @@ class RoleAccessTests(TestCase):
             "username": name, "first_name": "New", "last_name": "User", "role": role, "branch": "",
             "password1": "Str0ng-pass-987", "password2": "Str0ng-pass-987"})
 
-    def test_advisor_can_add_users_including_managers(self):
-        r = self._new_user(self.advisor, Role.CASHIER)
+    def test_system_admin_can_add_users_including_managers(self):
+        r = self._new_user(self.admin, Role.CASHIER)
         self.assertEqual(r.status_code, 302)
         self.assertTrue(User.objects.filter(username="newbie", role=Role.CASHIER).exists())
-        r = self._new_user(self.advisor, Role.MANAGER, "sneaky")
+        r = self._new_user(self.admin, Role.MANAGER, "sneaky")
         self.assertEqual(r.status_code, 302)
         self.assertTrue(User.objects.filter(username="sneaky", role=Role.MANAGER).exists())
 
     def test_manager_cannot_add_users(self):
-        for i, role in enumerate((Role.CASHIER, Role.OFFICER, Role.MANAGER, Role.ADVISOR)):
+        for i, role in enumerate((Role.CASHIER, Role.OFFICER, Role.MANAGER, Role.ADVISOR, Role.SYSTEM_ADMIN)):
             self.assertEqual(self._new_user(self.manager, role, f"u{i}").status_code, 403)
 
     def test_cannot_remove_last_manager(self):
-        self.client.force_login(self.advisor)
+        self.client.force_login(self.admin)
         self.assertEqual(self.client.post(reverse("user_delete", args=[self.manager.pk])).status_code, 200)
         self.assertTrue(User.objects.filter(pk=self.manager.pk).exists())
 
