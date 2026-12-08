@@ -7,7 +7,7 @@
   {% include "desk/_field.html" with field=form.branch %}{% include "desk/_field.html" with field=form.officer_name %}
   {% include "desk/_field.html" with field=form.client_name full=True %}{% include "desk/_field.html" with field=form.date_issued %}{% include "desk/_field.html" with field=form.due_date %}
   {% include "desk/_field.html" with field=form.principal %}{% include "desk/_field.html" with field=form.interest %}{% include "desk/_field.html" with field=form.processing_fee %}{% include "desk/_field.html" with field=form.total_due %}
-  {% include "desk/_field.html" with field=form.client_contact %}{% include "desk/_field.html" with field=form.guarantor_contact %}{% include "desk/_field.html" with field=form.loan_type full=True %}
+  {% include "desk/_field.html" with field=form.client_contact %}{% include "desk/_field.html" with field=form.client_email %}{% include "desk/_field.html" with field=form.guarantor_contact %}{% include "desk/_field.html" with field=form.loan_type full=True %}
   {% if form.status %}{% include "desk/_field.html" with field=form.status %}{% include "desk/_field.html" with field=form.amount_received %}{% include "desk/_field.html" with field=form.penalty %}{% include "desk/_field.html" with field=form.remarks %}{% endif %}
   <div class="full toolbar"><button class="btn" type="submit">Save loan</button><a class="btn alt" href="{% if loan %}{{ loan.get_absolute_url }}{% else %}{% url 'loan_list' %}{% endif %}">Cancel</a></div>
 </form>

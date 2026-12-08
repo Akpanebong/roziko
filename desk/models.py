@@ -135,6 +135,7 @@ class Loan(models.Model):
     penalty = models.BigIntegerField(null=True, blank=True)
     loan_type = models.CharField("Loan type / details", max_length=80, blank=True)
     client_contact = models.CharField(max_length=100, blank=True)
+    client_email = models.EmailField(max_length=254, blank=True)
     guarantor_contact = models.CharField(max_length=100, blank=True)
     status = models.CharField(max_length=10, choices=LoanStatus.choices, default=LoanStatus.CURRENT)
     remarks = models.CharField(max_length=200, blank=True)

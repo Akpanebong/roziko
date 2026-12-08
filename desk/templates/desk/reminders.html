@@ -22,12 +22,13 @@
     <div class="amt num" style="margin:6px 0">{{ x.out|money }} <small class="note">UGX outstanding</small></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">{% pill x.flag %}
       {% if l.client_contact %}<span class="ph">Client {{ l.client_contact }} <button type="button" data-copy="{{ l.client_contact }}" aria-label="Copy {{ l.client_contact }}">copy</button></span>{% endif %}
+      {% if l.client_email %}<span class="ph">{{ l.client_email }}</span>{% endif %}
       {% if l.guarantor_contact %}<span class="ph">Guarantor {{ l.guarantor_contact }} <button type="button" data-copy="{{ l.guarantor_contact }}" aria-label="Copy {{ l.guarantor_contact }}">copy</button></span>{% endif %}</div>
   </div>
   <div>
     <div class="act">{{ x.reco }}</div>
     {% if l.last_fu %}<div class="meta" style="margin-top:6px">Last follow-up {{ l.last_fu.created_at|date:"d M Y" }}: {{ l.last_fu.outcome }}{% if l.last_fu.note %} - {{ l.last_fu.note }}{% endif %}{% if l.promise_active %} <span class="promise">Promised to pay {{ l.last_fu.promise_date|date:"d M Y" }}</span>{% endif %}</div>{% endif %}
-    <div class="ctl" style="margin-top:8px"><a class="btn sm alt" href="{{ l.get_absolute_url }}">Details</a></div>
+    <div class="ctl" style="margin-top:8px"><a class="btn sm alt" href="{{ l.get_absolute_url }}">Details</a>{% if l.client_email %}<form method="post" action="{% url 'email_reminder' l.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn sm email-btn" type="submit">Email reminder</button></form>{% endif %}</div>
     {% if 'log_followup' in P %}
     <details class="mini" style="margin-top:8px"><summary>Log follow-up</summary>
       <form method="post" action="{% url 'followup_add' l.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">

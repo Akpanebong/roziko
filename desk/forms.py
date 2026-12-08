@@ -60,12 +60,13 @@ class LoanForm(StyledMixin, forms.ModelForm):
     class Meta:
         model = Loan
         fields = ["branch", "client_name", "date_issued", "due_date", "principal", "interest",
-                  "processing_fee", "total_due", "client_contact", "guarantor_contact", "loan_type",
+                  "processing_fee", "total_due", "client_contact", "client_email", "guarantor_contact", "loan_type",
                   "status", "amount_received", "penalty", "remarks"]
         widgets = {
             "date_issued": date_input(), "due_date": date_input(),
             "loan_type": forms.TextInput(attrs={"list": "loan-types"}),
             "client_contact": forms.TextInput(attrs={"inputmode": "tel"}),
+            "client_email": forms.EmailInput(attrs={"autocomplete": "email"}),
             "total_due": forms.NumberInput(attrs={"min": 0}),
         }
 

@@ -225,6 +225,31 @@ def reminders(request):
     return render(request, "desk/reminders.html", ctx)
 
 
+@perm_required("view_data")
+@require_POST
+def email_reminder(request, pk):
+    loan = visible_loan_or_404(request, pk)
+    next_url = request.POST.get("next") or reverse("reminders")
+    if not loan.client_email:
+        messages.error(request, f"No email address is saved for {loan.client_name}.")
+        return redirect(next_url)
+
+    x = services.compute_one(loan, request.user)
+    due = x.due.strftime("%d %B %Y") if x.due else "the agreed repayment date"
+    subject = f"Roziko repayment reminder for {loan.client_name}"
+    body = (
+        f"Dear {loan.client_name},\n\n"
+        f"This is a friendly reminder from Roziko Financial Services that your loan repayment "
+        f"was due on {due}. The outstanding balance is UGX {x.out:,}.\n\n"
+        f"Please contact your Roziko loan officer to arrange payment or discuss your account.\n\n"
+        f"Thank you,\nRoziko Financial Services Ltd"
+    )
+    send_mail(subject, body, None, [loan.client_email], fail_silently=False)
+    audit(request.user, "email_reminder", loan, f"Sent reminder to {loan.client_email}")
+    messages.success(request, f"Reminder emailed to {loan.client_name}.")
+    return redirect(next_url)
+
+
 @perm_required("export")
 def export_reminders(request):
     _, _, rows, _ = reminder_list(request)

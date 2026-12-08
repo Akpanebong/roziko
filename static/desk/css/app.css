@@ -131,6 +131,15 @@ td.nm{white-space:normal;min-width:150px;max-width:260px;font-weight:500}
 .dashboard-tabs button{border:1px solid var(--line);border-bottom:3px solid transparent;background:var(--surf);color:var(--mut);border-radius:5px 5px 0 0;padding:8px 12px;font-weight:500}
 .dashboard-tabs button:hover{color:var(--ink);background:var(--surf2)}
 .dashboard-tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--acc);background:var(--surf2)}
+.dashboard-tabs button.dashboard-tab-reminders{background:#dbeafe;color:#1e3a8a;border-color:#93c5fd}
+.dashboard-tabs button.dashboard-tab-charts{background:#dcfce7;color:#166534;border-color:#86efac}
+.dashboard-tabs button.dashboard-tab-officers{background:#fef3c7;color:#92400e;border-color:#fcd34d}
+.dashboard-tabs button.dashboard-tab-monthly{background:#f3e8ff;color:#6b21a8;border-color:#d8b4fe}
+.dashboard-tabs button.dashboard-tab-reminders[aria-selected="true"]{background:#2563eb;color:#fff;border-color:#1d4ed8}
+.dashboard-tabs button.dashboard-tab-charts[aria-selected="true"]{background:#16a34a;color:#fff;border-color:#15803d}
+.dashboard-tabs button.dashboard-tab-officers[aria-selected="true"]{background:#d97706;color:#fff;border-color:#b45309}
+.dashboard-tabs button.dashboard-tab-monthly[aria-selected="true"]{background:#9333ea;color:#fff;border-color:#7e22ce}
+.email-btn{background:#0f766e;color:#fff}
 .dashboard-panel{min-width:0}
 form.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 form.centered-form{width:min(760px,100%);margin:0 auto}

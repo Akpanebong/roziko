@@ -28,6 +28,7 @@ urlpatterns = [
 
     # reminders and loans
     path("reminders/", views.reminders, name="reminders"),
+    path("reminders/<int:pk>/email/", views.email_reminder, name="email_reminder"),
     path("loans/", views.loan_list, name="loan_list"),
     path("loans/add/", views.loan_add, name="loan_add"),
     path("loans/<int:pk>/", views.loan_detail, name="loan_detail"),
