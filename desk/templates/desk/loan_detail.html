@@ -5,6 +5,7 @@
 <div class="sec" style="margin-top:18px"><div><h2 style="font-size:20px;text-transform:none;letter-spacing:0;color:var(--ink)">{{ loan.client_name }}</h2>
   <small>{{ branch_name }} · {{ x.officer }}</small></div>
   <div class="toolbar"><a class="btn alt sm" href="{% url 'loan_list' %}">&larr; All loans</a>
+    <form method="post" action="{% url 'email_reminder' loan.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn sm email-btn" type="submit"{% if not loan.client_email %} disabled title="No email address is saved for this client"{% endif %}>Send Email</button></form>
     {% if 'edit_loan' in P %}<a class="btn alt sm" href="{% url 'loan_edit' loan.pk %}">Edit loan</a>{% endif %}
     {% if 'delete_loan' in P %}<a class="btn alt sm danger" href="{% url 'loan_delete' loan.pk %}">Delete loan</a>{% endif %}</div></div>
 <div style="margin:8px 0">{% pill x.flag %} {% if x.days is not None %}<span class="note">{{ x.late_text }}</span>{% endif %}</div>
