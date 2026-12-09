@@ -30,6 +30,7 @@ urlpatterns = [
     path("reminders/", views.reminders, name="reminders"),
     path("reminders/<int:pk>/email/", views.email_reminder, name="email_reminder"),
     path("loans/", views.loan_list, name="loan_list"),
+    path("loans/import/", views.loan_import, name="loan_import"),
     path("loans/add/", views.loan_add, name="loan_add"),
     path("loans/<int:pk>/", views.loan_detail, name="loan_detail"),
     path("loans/<int:pk>/edit/", views.loan_edit, name="loan_edit"),

@@ -22,6 +22,7 @@ from django.views.decorators.http import require_POST
 from . import permissions, rules, services
 from .forms import (FollowUpForm, LOAN_TYPES, LoanForm, PaymentForm, RecommendationForm,
                     CredentialChangeForm, SettingsForm, StyledPasswordResetForm, UserCreateForm, UserEditForm)
+from .loan_import import LoanWorkbookError, import_loan_workbook
 from .models import (AuditLog, FOLLOWUP_OUTCOMES, FollowUp, Loan, Officer, Payment, Recommendation, Role, User)
 from .services import BR, audit, counts, load_loans, officer_names, scope
 
@@ -235,13 +236,25 @@ def email_reminder(request, pk):
         return redirect(next_url)
 
     x = services.compute_one(loan, request.user)
-    due = x.due.strftime("%d %B %Y") if x.due else "the agreed repayment date"
-    subject = f"Roziko repayment reminder for {loan.client_name}"
+    today = services.today()
+    if not x.due:
+        timing = "The repayment date is not available in our records."
+    elif today > x.due:
+        overdue_days = (today - x.due).days
+        timing = (f"Your loan repayment was due on {x.due:%d %B %Y} "
+                  f"and is {overdue_days} day{'s' if overdue_days != 1 else ''} overdue.")
+    elif today == x.due:
+        timing = f"Your loan repayment is due today, {x.due:%d %B %Y}."
+    else:
+        days_until_due = (x.due - today).days
+        timing = (f"Your loan repayment is due on {x.due:%d %B %Y} "
+                  f"({days_until_due} day{'s' if days_until_due != 1 else ''} from today).")
+    subject = f"ROZIKO Loan Repayment Reminder"
     body = (
         f"Dear {loan.client_name},\n\n"
-        f"This is a friendly reminder from Roziko Financial Services that your loan repayment "
-        f"was due on {due}. The outstanding balance is UGX {x.out:,}.\n\n"
-        f"Please contact your Roziko loan officer to arrange payment or discuss your account.\n\n"
+        f"This is a friendly reminder from Roziko Financial Services. {timing} "
+        f"The outstanding balance is UGX {x.out:,}.\n\n"
+        f"Please contact your Roziko loan officer to arrange payment or further discussions.\n\n"
         f"Thank you,\nRoziko Financial Services Ltd"
     )
     send_mail(subject, body, None, [loan.client_email], fail_silently=False)
@@ -302,6 +315,32 @@ def loan_list(request):
     return render(request, "desk/loan_list.html", {
         "F": F, "page": page, "total": len(rows), "cols": LOAN_COLS,
         "officers": officer_names(loans), "flags": rules.FLAGS})
+
+
+@perm_required("add_loan")
+@require_POST
+def loan_import(request):
+    uploaded = request.FILES.get("workbook")
+    if not uploaded:
+        messages.error(request, "Choose a Loan Report.xlsx workbook to import.")
+        return redirect("loan_list")
+    if not uploaded.name.lower().endswith(".xlsx"):
+        messages.error(request, "Only .xlsx Excel workbooks can be imported.")
+        return redirect("loan_list")
+    try:
+        result = import_loan_workbook(uploaded, request.user)
+    except LoanWorkbookError as exc:
+        messages.error(request, str(exc))
+        return redirect("loan_list")
+    messages.success(
+        request,
+        f"Loan workbook imported: {result['created']} added, "
+        f"{result['skipped']} already existed and were ignored"
+        + (f", {result['invalid']} incomplete rows skipped." if result["invalid"] else "."),
+    )
+    audit(request.user, "import_loans", object_type="Loans", object_repr=uploaded.name,
+          detail=f"added={result['created']}; skipped={result['skipped']}; invalid={result['invalid']}")
+    return redirect("loan_list")
 
 
 @perm_required("export")

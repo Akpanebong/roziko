@@ -101,5 +101,21 @@
   // daily reminder dialog
   const dlg = document.getElementById('daily-alert');
   if (dlg && dlg.showModal) dlg.showModal();
+  // collapse the section navigation on small screens to prevent horizontal overflow
+  const sectionMenu = document.querySelector('.section-menu');
+  if (sectionMenu) {
+    const smallScreen = window.matchMedia('(max-width: 700px)');
+    const syncSectionMenu = () => {
+      if (smallScreen.matches) sectionMenu.removeAttribute('open');
+      else sectionMenu.setAttribute('open', '');
+    };
+    syncSectionMenu();
+    if (smallScreen.addEventListener) smallScreen.addEventListener('change', syncSectionMenu);
+    else smallScreen.addListener(syncSectionMenu);
+  }
+  $$('[data-open-dialog]').forEach(b => b.addEventListener('click', () => {
+    const target = document.getElementById(b.dataset.openDialog);
+    if (target && target.showModal) target.showModal();
+  }));
   $$('[data-close-dialog]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
 })();

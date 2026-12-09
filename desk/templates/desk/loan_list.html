@@ -1,24 +1,329 @@
 {% extends "desk/base.html" %}
 {% load desk_extras %}
+
 {% block title %}Loans · Roziko Loan Desk{% endblock %}
+
 {% block content %}
+
+<!-- =====================================================
+     LOAN REGISTER: FILTERS AND ACTIONS
+====================================================== -->
+
 <form class="filters" method="get" data-autosubmit style="margin-top:14px">
-  <div class="f"><label for="lBranch">Branch</label><select id="lBranch" name="branch"><option value="All">All</option><option{% if F.branch == 'Arua' %} selected{% endif %}>Arua</option><option{% if F.branch == 'Gulu' %} selected{% endif %}>Gulu</option></select></div>
-  <div class="f"><label for="lOff">Officer</label><select id="lOff" name="officer"><option value="All">All</option>{% for v in officers %}<option{% if v == F.officer %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
-  <div class="f"><label for="lFlag">Alert flag</label><select id="lFlag" name="flag"><option value="All">All</option>{% for v in flags %}<option{% if v == F.flag %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
-  <div class="f"><label for="lStatus">Loan status</label><select id="lStatus" name="status"><option value="All">All</option><option{% if F.status == 'Completed' %} selected{% endif %}>Completed</option><option{% if F.status == 'Current' %} selected{% endif %}>Current</option><option{% if F.status == 'Default' %} selected{% endif %}>Default</option></select></div>
-  <div class="f wide"><label for="lQ">Search client, phone or serial no.</label><input id="lQ" type="search" name="q" value="{{ F.q }}" placeholder="Type to search, press Enter"></div>
-  <div class="f toolbar"><button class="btn" type="submit">Search</button>{% if 'export' in P %}<a class="btn alt" href="{% url 'export_loans' %}{% url_with page=None %}">Export Excel</a>{% endif %}</div>
+
+    <div class="f">
+        <label for="lBranch">Branch</label>
+        <select id="lBranch" name="branch">
+            <option value="All">All branches</option>
+            <option value="Arua" {% if F.branch == 'Arua' %}selected{% endif %}>Arua</option>
+            <option value="Gulu" {% if F.branch == 'Gulu' %}selected{% endif %}>Gulu</option>
+        </select>
+    </div>
+
+    <div class="f">
+        <label for="lOff">Loan Officer</label>
+        <select id="lOff" name="officer">
+            <option value="All">All officers</option>
+            {% for v in officers %}
+                <option value="{{ v }}" {% if F.officer == v %}selected{% endif %}>
+                    {{ v }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="f">
+        <label for="lFlag">Alert Flag</label>
+        <select id="lFlag" name="flag">
+            <option value="All">All flags</option>
+            {% for v in flags %}
+                <option value="{{ v }}" {% if F.flag == v %}selected{% endif %}>
+                    {{ v }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="f">
+        <label for="lStatus">Loan Status</label>
+        <select id="lStatus" name="status">
+            <option value="All">All statuses</option>
+            <option value="Completed" {% if F.status == 'Completed' %}selected{% endif %}>Completed</option>
+            <option value="Current" {% if F.status == 'Current' %}selected{% endif %}>Current</option>
+            <option value="Default" {% if F.status == 'Default' %}selected{% endif %}>Default</option>
+        </select>
+    </div>
+
+    <div class="f wide">
+        <label for="lQ">Search Loans</label>
+        <input
+            id="lQ"
+            type="search"
+            name="q"
+            value="{{ F.q }}"
+            placeholder="Search client name, phone number or loan serial number..."
+            autocomplete="off"
+        >
+    </div>
+
+    <div class="f toolbar search-toolbar">
+        <button class="btn" type="submit">
+            <i class="fa fa-search"></i>
+            Search
+        </button>
+    </div>
+
+  <div class="f toolbar loan-toolbar">
+        <div class="loan-actions">
+
+            {% if 'add_loan' in P %}
+                <button
+                    class="btn alt"
+                    type="button"
+                    data-open-dialog="loan-import-dialog"
+                >
+                    <i class="fa fa-file-import"></i>
+                    Import Workbook
+                </button>
+            {% endif %}
+
+            {% if 'export' in P %}
+                <a
+                    class="btn alt"
+                    href="{% url 'export_loans' %}{% url_with page=None %}"
+                >
+                    <i class="fa fa-file-excel"></i>
+                    Export Excel
+                </a>
+            {% endif %}
+
+        </div>
+
+    </div>
+
 </form>
-<div class="tbl"><table><thead><tr>
-{% for key, label, right in cols %}
-  {% if F.sort == key %}{% if F.dir == 'asc' %}{% url_with sort=key dir='desc' page=None as href %}{% else %}{% url_with sort=key dir='asc' page=None as href %}{% endif %}{% else %}{% url_with sort=key dir=None page=None as href %}{% endif %}
-  <th class="s{% if right %} r{% endif %}" aria-sort="{% if F.sort == key %}{% if F.dir == 'asc' %}ascending{% else %}descending{% endif %}{% else %}none{% endif %}"><a href="{{ href }}">{{ label }}{% if F.sort == key %}{% if F.dir == 'asc' %} ▲{% else %} ▼{% endif %}{% endif %}</a></th>
-{% endfor %}
-</tr></thead><tbody>
-{% for l in page %}{% with x=l.x %}
-<tr class="row" data-href="{{ l.get_absolute_url }}"><td>{{ l.branch_name }}</td><td class="nm"><a class="nmlink" href="{{ l.get_absolute_url }}">{{ l.client_name }}</a></td><td>{{ x.officer }}</td><td>{{ x.issued|date:"d M Y" }}</td><td>{% if x.due %}{{ x.due|date:"d M Y" }}{% else %}<span class="note">invalid</span>{% endif %}</td><td class="r num">{{ l.principal|money }}</td><td class="r num">{{ x.td|money }}</td><td class="r num">{{ x.paid|money }}</td><td class="r num">{{ x.out|money }}</td><td class="r num">{% if x.days is not None %}{{ x.days }}{% endif %}</td><td>{% pill x.flag %}</td></tr>
-{% endwith %}{% empty %}<tr><td colspan="11"><div class="empty" style="border:0">No loans match.</div></td></tr>{% endfor %}
-</tbody></table></div>
+
+
+<!-- =====================================================
+     LOAN WORKBOOK IMPORT DIALOG
+====================================================== -->
+
+{% if 'add_loan' in P %}
+
+<dialog
+    class="import-dialog"
+    id="loan-import-dialog"
+    aria-labelledby="loan-import-title"
+>
+    <form
+        method="post"
+        action="{% url 'loan_import' %}"
+        enctype="multipart/form-data"
+    >
+
+        {% csrf_token %}
+
+        <h2 id="loan-import-title">
+            <i class="fa fa-file-import"></i>
+            Import Loan Workbook
+        </h2>
+
+        <p class="note">
+            Upload the official Excel loan report. New loan records will
+            be imported while existing records are ignored.
+        </p>
+
+        <div class="f">
+            <label for="loan-import-file">Excel Workbook (.xlsx)</label>
+
+            <input
+                id="loan-import-file"
+                class="in"
+                type="file"
+                name="workbook"
+                accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                required
+            >
+        </div>
+
+        <div class="toolbar import-dialog-actions">
+
+            <button class="btn" type="submit">
+                <i class="fa fa-upload"></i>
+                Import Workbook
+            </button>
+
+            <button
+                class="btn alt"
+                type="button"
+                data-close-dialog
+            >
+                Cancel
+            </button>
+
+        </div>
+
+    </form>
+</dialog>
+
+{% endif %}
+
+
+<!-- =====================================================
+     LOAN REGISTER TABLE
+====================================================== -->
+
+<div class="tbl">
+
+    <table>
+
+        <thead>
+            <tr>
+
+                {% for key, label, right in cols %}
+
+                    {% if F.sort == key %}
+
+                        {% if F.dir == 'asc' %}
+                            {% url_with sort=key dir='desc' page=None as href %}
+                        {% else %}
+                            {% url_with sort=key dir='asc' page=None as href %}
+                        {% endif %}
+
+                    {% else %}
+                        {% url_with sort=key dir=None page=None as href %}
+                    {% endif %}
+
+                    <th
+                        class="s{% if right %} r{% endif %}"
+                        aria-sort="{% if F.sort == key %}{% if F.dir == 'asc' %}ascending{% else %}descending{% endif %}{% else %}none{% endif %}"
+                    >
+                        <a href="{{ href }}">
+                            {{ label }}
+
+                            {% if F.sort == key %}
+                                {% if F.dir == 'asc' %}
+                                    <i class="fa fa-sort-up"></i>
+                                {% else %}
+                                    <i class="fa fa-sort-down"></i>
+                                {% endif %}
+                            {% endif %}
+                        </a>
+                    </th>
+
+                {% endfor %}
+
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for l in page %}
+
+                {% with x=l.x %}
+
+                    <tr
+                        class="row"
+                        data-href="{{ l.get_absolute_url }}"
+                    >
+
+                        <!-- Branch -->
+                        <td>
+                            {{ l.branch_name }}
+                        </td>
+
+                        <!-- Client -->
+                        <td class="nm">
+                            <a
+                                class="nmlink"
+                                href="{{ l.get_absolute_url }}"
+                            >
+                                {{ l.client_name }}
+                            </a>
+                        </td>
+
+                        <!-- Loan Officer -->
+                        <td>
+                            {{ x.officer }}
+                        </td>
+
+                        <!-- Issue Date -->
+                        <td>
+                            {{ x.issued|date:"d M Y" }}
+                        </td>
+
+                        <!-- Due Date -->
+                        <td>
+                            {% if x.due %}
+                                {{ x.due|date:"d M Y" }}
+                            {% else %}
+                                <span class="note">Invalid</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Principal -->
+                        <td class="r num">
+                            {{ l.principal|money }}
+                        </td>
+
+                        <!-- Total Due -->
+                        <td class="r num">
+                            {{ x.td|money }}
+                        </td>
+
+                        <!-- Amount Paid -->
+                        <td class="r num">
+                            {{ x.paid|money }}
+                        </td>
+
+                        <!-- Outstanding Balance -->
+                        <td class="r num">
+                            {{ x.out|money }}
+                        </td>
+
+                        <!-- Days Overdue -->
+                        <td class="r num">
+                            {% if x.days is not None %}
+                                {{ x.days }}
+                            {% endif %}
+                        </td>
+
+                        <!-- Alert Flag -->
+                        <td>
+                            {% pill x.flag %}
+                        </td>
+
+                    </tr>
+
+                {% endwith %}
+
+            {% empty %}
+
+                <tr>
+                    <td colspan="11">
+                        <div class="empty" style="border:0">
+                            <i class="fa fa-folder-open"></i>
+                            <p>No loans match your search criteria.</p>
+                            <span class="note">
+                                Try adjusting your filters or search terms.
+                            </span>
+                        </div>
+                    </td>
+                </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</div>
+
+
+<!-- =====================================================
+     PAGINATION
+====================================================== -->
+
 {% include "desk/_pager.html" %}
+
 {% endblock %}
